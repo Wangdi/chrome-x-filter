@@ -1,32 +1,45 @@
 import { CSS_CLASSES, DOM_SELECTORS, MESSAGE_TYPES, PROCESSING_DEBOUNCE_MS } from '../shared/constants';
+import { getMessage } from '../shared/i18n';
 import type { FilterSettings } from '../shared/types';
 import { loadSettings } from '../shared/storage';
 import { extractTweetMetadata, findTweetElements } from './domUtils';
 import { findMatchingRules } from './filterEngine';
-import { fetchCachedLocation, cacheProfileLocationIfAvailable } from './locationCache';
+import { fetchCachedLocationsBatch, cacheProfileLocationIfAvailable } from './locationCache';
 import { injectQuickActions } from './quickActions';
+import type { ExtensionMessage } from '../shared/messaging';
 import './styles.css';
 
 let settings: FilterSettings | null = null;
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+let locationCache: Record<string, string> = {};
 
 async function init(): Promise<void> {
-  settings = await loadSettings();
+  try {
+    settings = await loadSettings();
+  } catch {
+    return;
+  }
+  document.documentElement.style.setProperty(
+    '--xfilter-badge-text',
+    `'${getMessage('filteredBadge')}'`,
+  );
+  applyShowHiddenClass();
   observeFeed();
   void cacheProfileLocationIfAvailable();
   chrome.runtime.onMessage.addListener(handleMessage);
 }
 
-function handleMessage(message: { type: string }): void {
+function handleMessage(message: ExtensionMessage): void {
   if (message.type === MESSAGE_TYPES.SETTINGS_UPDATED) {
-    void refreshSettings();
+    settings = message.payload;
+    resetProcessedTweets();
+    applyShowHiddenClass();
+    scheduleProcessing();
   }
 }
 
-async function refreshSettings(): Promise<void> {
-  settings = await loadSettings();
-  resetProcessedTweets();
-  scheduleProcessing();
+function applyShowHiddenClass(): void {
+  document.body.classList.toggle(CSS_CLASSES.SHOW_HIDDEN, settings?.showHiddenTweets ?? false);
 }
 
 function resetProcessedTweets(): void {
@@ -51,14 +64,22 @@ function scheduleProcessing(): void {
 
 async function processTweets(): Promise<void> {
   if (!settings || !settings.enabled) return;
-  const tweets = findTweetElements();
-  for (const tweet of tweets) {
-    if (tweet.hasAttribute('data-xfilter-processed')) continue;
+  const unprocessed = findTweetElements().filter(
+    (t) => !t.hasAttribute('data-xfilter-processed'),
+  );
+  if (unprocessed.length === 0) return;
+
+  const usernames = unprocessed.map((t) => extractTweetMetadata(t).username).filter(Boolean);
+  if (usernames.length > 0) {
+    locationCache = await fetchCachedLocationsBatch(usernames);
+  }
+
+  for (const tweet of unprocessed) {
     tweet.setAttribute('data-xfilter-processed', '1');
 
     const metadata = extractTweetMetadata(tweet);
-    if (!metadata.userLocation) {
-      metadata.userLocation = await fetchCachedLocation(metadata.username);
+    if (!metadata.userLocation && metadata.username) {
+      metadata.userLocation = locationCache[metadata.username.toLowerCase()] ?? null;
     }
 
     const matchedRules = findMatchingRules(settings.rules, metadata);

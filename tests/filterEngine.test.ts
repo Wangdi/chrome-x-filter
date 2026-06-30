@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { matchRule, shouldHideTweet, findMatchingRules } from '../src/content/filterEngine';
+import { matchRule, findMatchingRules } from '../src/content/filterEngine';
 import type { FilterRule, TweetMetadata } from '../src/shared/types';
 
 function makeMetadata(overrides: Partial<TweetMetadata> = {}): TweetMetadata {
@@ -81,7 +81,7 @@ describe('matchRule - location', () => {
   });
 });
 
-describe('matchRule - disabled rules', () => {
+describe('matchRule - disabled and empty rules', () => {
   it('returns false for disabled rules', () => {
     const rule = makeRule({ enabled: false, pattern: 'hello' });
     expect(matchRule(rule, makeMetadata({ text: 'hello' }))).toBe(false);
@@ -104,16 +104,15 @@ describe('findMatchingRules', () => {
     expect(matches).toHaveLength(2);
     expect(matches.map((r) => r.id)).toEqual(['1', '3']);
   });
-});
 
-describe('shouldHideTweet', () => {
-  it('returns true when at least one rule matches', () => {
+  it('returns empty array when no rules match', () => {
     const rules = [makeRule({ pattern: 'nonexistent' })];
-    expect(shouldHideTweet(rules, makeMetadata())).toBe(false);
+    const matches = findMatchingRules(rules, makeMetadata());
+    expect(matches).toHaveLength(0);
   });
 
-  it('returns false when no rules match', () => {
-    const rules = [makeRule({ pattern: 'hello' })];
-    expect(shouldHideTweet(rules, makeMetadata({ text: 'hello' }))).toBe(true);
+  it('returns empty array for empty rules list', () => {
+    const matches = findMatchingRules([], makeMetadata());
+    expect(matches).toHaveLength(0);
   });
 });

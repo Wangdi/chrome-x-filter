@@ -1,41 +1,57 @@
 import { X_API } from '../shared/constants';
 import type { BlockMuteAction, BlockMuteRequest, BlockMuteResult } from '../shared/types';
+import { getMessage } from '../shared/i18n';
 
 export async function handleBlockMute(request: BlockMuteRequest): Promise<BlockMuteResult> {
   const { action, username } = request;
-  if (!username) return { success: false, error: 'Username is required' };
+  if (!username) return { success: false, error: getMessage('usernameRequired') };
 
   try {
-    const userId = await fetchUserId(username);
-    if (!userId) return { success: false, error: `User @${username} not found` };
+    const headers = await buildApiHeaders();
+    if (!headers['x-csrf-token']) {
+      return { success: false, error: getMessage('notLoggedIn') };
+    }
 
-    return await performBlockMute(action, userId);
+    const userId = await fetchUserId(username, headers);
+    if (!userId) return { success: false, error: getMessage('userNotFound', username) };
+
+    return await performBlockMute(action, userId, headers);
   } catch (err) {
     return { success: false, error: formatError(err) };
   }
 }
 
-async function fetchUserId(username: string): Promise<string | null> {
+async function fetchUserId(
+  username: string,
+  headers: Record<string, string>,
+): Promise<string | null> {
   const url = `${X_API.BASE}${X_API.USER_SHOW}?screen_name=${encodeURIComponent(username)}`;
-  const response = await fetch(url, {
-    headers: await buildApiHeaders(),
-    credentials: 'include',
-  });
+  const response = await fetch(url, { headers, credentials: 'include' });
+  if (response.status === 401 || response.status === 403) {
+    throw new Error(getMessage('authFailed', String(response.status)));
+  }
+  if (response.status === 429) {
+    throw new Error(getMessage('rateLimited'));
+  }
   if (!response.ok) return null;
   const data = (await response.json()) as { id_str?: string };
   return data.id_str ?? null;
 }
 
-async function performBlockMute(action: BlockMuteAction, userId: string): Promise<BlockMuteResult> {
+async function performBlockMute(
+  action: BlockMuteAction,
+  userId: string,
+  headers: Record<string, string>,
+): Promise<BlockMuteResult> {
   const endpoint = action === 'block' ? X_API.BLOCK_CREATE : X_API.MUTE_CREATE;
   const response = await fetch(`${X_API.BASE}${endpoint}`, {
     method: 'POST',
-    headers: await buildApiHeaders(),
+    headers,
     body: `user_id=${encodeURIComponent(userId)}`,
     credentials: 'include',
   });
   if (!response.ok) {
-    return { success: false, error: `X API returned ${response.status}` };
+    return { success: false, error: getMessage('apiError', String(response.status)) };
   }
   return { success: true };
 }

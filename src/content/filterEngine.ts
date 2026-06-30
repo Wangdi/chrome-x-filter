@@ -11,10 +11,6 @@ export function findMatchingRules(rules: FilterRule[], metadata: TweetMetadata):
   return rules.filter((rule) => matchRule(rule, metadata));
 }
 
-export function shouldHideTweet(rules: FilterRule[], metadata: TweetMetadata): boolean {
-  return findMatchingRules(rules, metadata).length > 0;
-}
-
 function getTargetText(target: FilterTarget, metadata: TweetMetadata): string | null {
   switch (target) {
     case 'content':
@@ -26,7 +22,12 @@ function getTargetText(target: FilterTarget, metadata: TweetMetadata): string | 
   }
 }
 
-function matchPattern(text: string, pattern: string, mode: MatchMode, caseSensitive: boolean): boolean {
+function matchPattern(
+  text: string,
+  pattern: string,
+  mode: MatchMode,
+  caseSensitive: boolean,
+): boolean {
   if (mode === 'regex') return matchRegex(text, pattern, caseSensitive);
   return matchString(text, pattern, caseSensitive);
 }

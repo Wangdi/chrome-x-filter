@@ -96,9 +96,25 @@ describe('getProfileUsernameFromUrl', () => {
     expect(getProfileUsernameFromUrl()).toBeNull();
   });
 
+  it('returns null for explore page', () => {
+    Object.defineProperty(window, 'location', {
+      value: { pathname: '/explore' },
+      writable: true,
+    });
+    expect(getProfileUsernameFromUrl()).toBeNull();
+  });
+
   it('returns null for root path', () => {
     Object.defineProperty(window, 'location', {
       value: { pathname: '/' },
+      writable: true,
+    });
+    expect(getProfileUsernameFromUrl()).toBeNull();
+  });
+
+  it('returns null for /i paths', () => {
+    Object.defineProperty(window, 'location', {
+      value: { pathname: '/i/flow/login' },
       writable: true,
     });
     expect(getProfileUsernameFromUrl()).toBeNull();

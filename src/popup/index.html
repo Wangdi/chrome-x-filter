@@ -9,7 +9,7 @@
 <body>
   <div class="popup-container">
     <header class="popup-header">
-      <h1>X Filter</h1>
+      <h1 data-i18n="popupTitle">X Filter</h1>
       <label class="toggle">
         <input type="checkbox" id="masterToggle" />
         <span class="toggle-slider"></span>
@@ -17,25 +17,43 @@
     </header>
 
     <section class="quick-add">
-      <input type="text" id="quickPattern" placeholder="Pattern to filter..." />
+      <input type="text" id="quickPattern" data-i18n-placeholder="patternPlaceholder" />
       <div class="quick-add-controls">
         <select id="quickTarget">
-          <option value="content">Content</option>
-          <option value="username">Username</option>
-          <option value="location">Location</option>
+          <option value="content" data-i18n="targetContent">Content</option>
+          <option value="username" data-i18n="targetUsername">Username</option>
+          <option value="location" data-i18n="targetLocation">Location</option>
         </select>
         <select id="quickMode">
-          <option value="string">String</option>
-          <option value="regex">Regex</option>
+          <option value="string" data-i18n="modeString">String</option>
+          <option value="regex" data-i18n="modeRegex">Regex</option>
         </select>
-        <button id="addRuleBtn" class="btn-primary">Add</button>
+        <select id="quickAction">
+          <option value="hide" data-i18n="actionHide">Hide</option>
+          <option value="collapse" data-i18n="actionCollapse">Collapse</option>
+        </select>
       </div>
+      <div class="quick-add-row2">
+        <label class="checkbox-label">
+          <input type="checkbox" id="quickCaseSensitive" />
+          <span data-i18n="caseSensitive">Case sensitive</span>
+        </label>
+        <button id="addRuleBtn" class="btn-primary" data-i18n="btnAdd">Add</button>
+      </div>
+      <div id="regexError" class="regex-error" style="display:none;"></div>
+    </section>
+
+    <section class="show-hidden-row">
+      <label class="checkbox-label">
+        <input type="checkbox" id="showHiddenToggle" />
+        <span data-i18n="showHiddenTweets">Show hidden tweets</span>
+      </label>
     </section>
 
     <section class="rule-list" id="ruleList"></section>
 
     <footer class="popup-footer">
-      <a href="#" id="openOptions">Manage all rules</a>
+      <a href="#" id="openOptions" data-i18n="manageAllRules">Manage all rules</a>
     </footer>
   </div>
   <script type="module" src="./popup.ts"></script>

@@ -2,12 +2,11 @@ import type { FilterSettings } from './types';
 
 export const STORAGE_KEYS = {
   SETTINGS: 'xfilter:settings',
-  USER_LOCATION_CACHE: 'xfilter:locationCache',
+  LOCATION_PREFIX: 'xfilter:loc:',
 } as const;
 
 export const MESSAGE_TYPES = {
   BLOCK_MUTE: 'xfilter:blockMute',
-  GET_SETTINGS: 'xfilter:getSettings',
   SETTINGS_UPDATED: 'xfilter:settingsUpdated',
 } as const;
 
@@ -23,7 +22,6 @@ export const X_API = {
 export const DOM_SELECTORS = {
   TWEET: 'article[data-testid="tweet"]',
   TWEET_TEXT: 'div[data-testid="tweetText"]',
-  TWEET_CELL: 'div[data-testid="cellInnerDiv"]',
   PRIMARY_COLUMN: 'div[data-testid="primaryColumn"]',
   USER_LOCATION: 'span[data-testid="UserLocation"]',
 } as const;
@@ -31,17 +29,40 @@ export const DOM_SELECTORS = {
 export const CSS_CLASSES = {
   HIDDEN: 'xfilter-hidden',
   COLLAPSED: 'xfilter-collapsed',
+  SHOW_HIDDEN: 'xfilter-show-hidden',
   QUICK_ACTION_BAR: 'xfilter-quick-bar',
   QUICK_ACTION_BTN: 'xfilter-quick-btn',
-  FILTER_BADGE: 'xfilter-badge',
 } as const;
 
 export const CONTEXT_MENU_PREFIX = 'xfilter-';
 
-export const DEFAULT_SETTINGS: FilterSettings = {
-  rules: [],
-  enabled: true,
-  showFilterBadge: true,
-};
+export const SYSTEM_PAGES = [
+  'home',
+  'explore',
+  'notifications',
+  'messages',
+  'search',
+  'settings',
+  'compose',
+  'i',
+  'login',
+  'intent',
+  'share',
+  'tos',
+  'privacy',
+] as const;
+
+export const SETTINGS_VERSION = 1;
+
+export const X_HOSTS = ['https://x.com/*', 'https://twitter.com/*'] as readonly string[];
 
 export const PROCESSING_DEBOUNCE_MS = 150;
+
+export function createDefaultSettings(): FilterSettings {
+  return {
+    version: SETTINGS_VERSION,
+    rules: [],
+    enabled: true,
+    showHiddenTweets: false,
+  };
+}

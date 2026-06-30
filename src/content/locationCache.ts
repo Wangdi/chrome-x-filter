@@ -1,9 +1,10 @@
-import { getCachedLocation, saveLocation } from '../shared/storage';
+import { getCachedLocationsBatch, saveLocation } from '../shared/storage';
 import { getProfileLocationFromPage, getProfileUsernameFromUrl } from './domUtils';
 
-export async function fetchCachedLocation(username: string): Promise<string | null> {
-  if (!username) return null;
-  return getCachedLocation(username);
+export async function fetchCachedLocationsBatch(
+  usernames: string[],
+): Promise<Record<string, string>> {
+  return getCachedLocationsBatch(usernames);
 }
 
 export async function cacheProfileLocationIfAvailable(): Promise<void> {

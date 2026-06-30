@@ -10,6 +10,17 @@
   --danger: #f4212e;
 }
 
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #fff;
+    --surface: #f7f9f9;
+    --surface-hover: #eff3f4;
+    --border: #eff3f4;
+    --text: #0f1419;
+    --text-muted: #536471;
+  }
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -103,6 +114,17 @@ header h1 {
   margin-bottom: 16px;
 }
 
+.note-card {
+  background: transparent;
+  border: 1px dashed var(--border);
+}
+
+.note-card p {
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .form-row {
   display: flex;
   gap: 12px;
@@ -155,6 +177,13 @@ select:focus,
 input:focus {
   outline: none;
   border-color: var(--primary);
+}
+
+.regex-error {
+  color: var(--danger);
+  font-size: 13px;
+  padding: 4px 0;
+  margin-bottom: 8px;
 }
 
 .btn-primary {

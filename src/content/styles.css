@@ -1,3 +1,19 @@
+@media (prefers-color-scheme: dark) {
+  :root {
+    --xfilter-fallback-bg: #000;
+    --xfilter-fallback-text: #e7e9ea;
+    --xfilter-fallback-border: #2f3336;
+  }
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --xfilter-fallback-bg: #fff;
+    --xfilter-fallback-text: #0f1419;
+    --xfilter-fallback-border: #eff3f4;
+  }
+}
+
 .xfilter-hidden {
   display: none !important;
 }
@@ -10,16 +26,40 @@
 }
 
 .xfilter-collapsed::after {
-  content: 'Filtered by X Filter';
+  content: var(--xfilter-badge-text, 'Filtered');
   position: absolute;
   bottom: 0;
   left: 0;
   right: 0;
   text-align: center;
   font-size: 12px;
-  color: var(--color-text-secondary, #71767b);
+  color: var(--color-text-secondary, var(--xfilter-fallback-text));
   padding: 4px;
-  background: var(--color-background, #000);
+  background: var(--color-background, var(--xfilter-fallback-bg));
+}
+
+.xfilter-show-hidden .xfilter-hidden {
+  display: block !important;
+  opacity: 0.5 !important;
+  position: relative !important;
+}
+
+.xfilter-show-hidden .xfilter-hidden::before {
+  content: var(--xfilter-badge-text, 'Filtered');
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  font-size: 11px;
+  color: #f4212e;
+  background: rgba(0, 0, 0, 0.7);
+  padding: 2px 6px;
+  border-radius: 4px;
+  z-index: 10;
+}
+
+.xfilter-show-hidden .xfilter-collapsed {
+  max-height: none !important;
+  opacity: 1 !important;
 }
 
 .xfilter-quick-bar {
@@ -41,9 +81,9 @@ article[data-testid="tweet"]:hover .xfilter-quick-bar {
   font-size: 11px;
   padding: 2px 8px;
   border-radius: 4px;
-  border: 1px solid var(--color-border, #2f3336);
-  background: var(--color-background, #000);
-  color: var(--color-text, #e7e9ea);
+  border: 1px solid var(--color-border, var(--xfilter-fallback-border));
+  background: var(--color-background, var(--xfilter-fallback-bg));
+  color: var(--color-text, var(--xfilter-fallback-text));
   cursor: pointer;
   pointer-events: auto;
 }

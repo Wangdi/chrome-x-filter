@@ -1,15 +1,22 @@
-import { STORAGE_KEYS, DEFAULT_SETTINGS } from './constants';
+import { STORAGE_KEYS, SETTINGS_VERSION, createDefaultSettings } from './constants';
 import type { FilterSettings, FilterRule } from './types';
 
 export async function loadSettings(): Promise<FilterSettings> {
   const result = await chrome.storage.sync.get(STORAGE_KEYS.SETTINGS);
   const stored = result[STORAGE_KEYS.SETTINGS] as FilterSettings | undefined;
-  if (!stored) return { ...DEFAULT_SETTINGS, rules: [] };
-  return {
-    ...DEFAULT_SETTINGS,
+  if (!stored) return createDefaultSettings();
+  return migrateSettings({
+    ...createDefaultSettings(),
     ...stored,
-    rules: Array.isArray(stored.rules) ? [...stored.rules] : [],
-  };
+    rules: Array.isArray(stored.rules) ? stored.rules.map((r) => ({ ...r })) : [],
+  });
+}
+
+function migrateSettings(settings: FilterSettings): FilterSettings {
+  if (settings.version === SETTINGS_VERSION) return settings;
+  // Future version migrations would be added here as a migration chain.
+  settings.version = SETTINGS_VERSION;
+  return settings;
 }
 
 export async function saveSettings(settings: FilterSettings): Promise<void> {
@@ -39,19 +46,41 @@ export async function removeRule(id: string): Promise<FilterSettings> {
   return settings;
 }
 
-export async function loadLocationCache(): Promise<Record<string, string>> {
-  const result = await chrome.storage.local.get(STORAGE_KEYS.USER_LOCATION_CACHE);
-  const cache = result[STORAGE_KEYS.USER_LOCATION_CACHE] as Record<string, string> | undefined;
-  return cache ? { ...cache } : {};
-}
-
 export async function saveLocation(username: string, location: string): Promise<void> {
-  const cache = await loadLocationCache();
-  cache[username.toLowerCase()] = location;
-  await chrome.storage.local.set({ [STORAGE_KEYS.USER_LOCATION_CACHE]: cache });
+  const key = `${STORAGE_KEYS.LOCATION_PREFIX}${username.toLowerCase()}`;
+  await chrome.storage.local.set({ [key]: location });
 }
 
 export async function getCachedLocation(username: string): Promise<string | null> {
-  const cache = await loadLocationCache();
-  return cache[username.toLowerCase()] ?? null;
+  const key = `${STORAGE_KEYS.LOCATION_PREFIX}${username.toLowerCase()}`;
+  const result = await chrome.storage.local.get(key);
+  return (result[key] as string | undefined) ?? null;
+}
+
+export async function getCachedLocationsBatch(
+  usernames: string[],
+): Promise<Record<string, string>> {
+  const keys = [...new Set(usernames.filter(Boolean))].map(
+    (u) => `${STORAGE_KEYS.LOCATION_PREFIX}${u.toLowerCase()}`,
+  );
+  if (keys.length === 0) return {};
+  const result = await chrome.storage.local.get(keys);
+  const cache: Record<string, string> = {};
+  for (const [key, value] of Object.entries(result)) {
+    const username = key.slice(STORAGE_KEYS.LOCATION_PREFIX.length);
+    cache[username] = value as string;
+  }
+  return cache;
+}
+
+export async function loadLocationCache(): Promise<Record<string, string>> {
+  const all = await chrome.storage.local.get(null);
+  const cache: Record<string, string> = {};
+  for (const [key, value] of Object.entries(all)) {
+    if (key.startsWith(STORAGE_KEYS.LOCATION_PREFIX)) {
+      const username = key.slice(STORAGE_KEYS.LOCATION_PREFIX.length);
+      cache[username] = value as string;
+    }
+  }
+  return cache;
 }

@@ -4,6 +4,8 @@ export type MatchMode = 'regex' | 'string';
 
 export type FilterAction = 'hide' | 'collapse';
 
+export type BlockMuteAction = 'block' | 'mute';
+
 export interface FilterRule {
   id: string;
   target: FilterTarget;
@@ -16,9 +18,10 @@ export interface FilterRule {
 }
 
 export interface FilterSettings {
+  version: number;
   rules: FilterRule[];
   enabled: boolean;
-  showFilterBadge: boolean;
+  showHiddenTweets: boolean;
 }
 
 export interface TweetMetadata {
@@ -27,8 +30,6 @@ export interface TweetMetadata {
   userLocation: string | null;
   element: HTMLElement;
 }
-
-export type BlockMuteAction = 'block' | 'mute';
 
 export interface BlockMuteRequest {
   action: BlockMuteAction;

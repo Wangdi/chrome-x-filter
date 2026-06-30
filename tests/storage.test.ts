@@ -1,6 +1,17 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { loadSettings, saveSettings, addRule, removeRule, updateRule, loadLocationCache, saveLocation, getCachedLocation } from '../src/shared/storage';
+import {
+  loadSettings,
+  saveSettings,
+  addRule,
+  removeRule,
+  updateRule,
+  loadLocationCache,
+  saveLocation,
+  getCachedLocation,
+  getCachedLocationsBatch,
+} from '../src/shared/storage';
 import type { FilterSettings, FilterRule } from '../src/shared/types';
+import { SETTINGS_VERSION } from '../src/shared/constants';
 
 const stores = {
   sync: {} as Record<string, unknown>,
@@ -17,9 +28,13 @@ function installChromeMock(): void {
     storage: {
       sync: {
         get: vi.fn(async (keys: string | string[]) => {
-          const key = Array.isArray(keys) ? keys[0] : keys;
-          const val = stores.sync[key];
-          return val !== undefined ? { [key]: JSON.parse(JSON.stringify(val)) } : {};
+          const keyList = Array.isArray(keys) ? keys : [keys];
+          const result: Record<string, unknown> = {};
+          for (const key of keyList) {
+            const val = stores.sync[key];
+            if (val !== undefined) result[key] = JSON.parse(JSON.stringify(val));
+          }
+          return result;
         }),
         set: vi.fn(async (items: Record<string, unknown>) => {
           for (const [k, v] of Object.entries(items)) {
@@ -28,10 +43,21 @@ function installChromeMock(): void {
         }),
       },
       local: {
-        get: vi.fn(async (keys: string | string[]) => {
-          const key = Array.isArray(keys) ? keys[0] : keys;
-          const val = stores.local[key];
-          return val !== undefined ? { [key]: JSON.parse(JSON.stringify(val)) } : {};
+        get: vi.fn(async (keys: string | string[] | null) => {
+          if (keys === null) {
+            const result: Record<string, unknown> = {};
+            for (const [k, v] of Object.entries(stores.local)) {
+              result[k] = JSON.parse(JSON.stringify(v));
+            }
+            return result;
+          }
+          const keyList = Array.isArray(keys) ? keys : [keys];
+          const result: Record<string, unknown> = {};
+          for (const key of keyList) {
+            const val = stores.local[key];
+            if (val !== undefined) result[key] = JSON.parse(JSON.stringify(val));
+          }
+          return result;
         }),
         set: vi.fn(async (items: Record<string, unknown>) => {
           for (const [k, v] of Object.entries(items)) {
@@ -72,16 +98,29 @@ describe('loadSettings', () => {
     const settings = await loadSettings();
     expect(settings.enabled).toBe(true);
     expect(settings.rules).toEqual([]);
-    expect(settings.showFilterBadge).toBe(true);
+    expect(settings.showHiddenTweets).toBe(false);
+    expect(settings.version).toBe(SETTINGS_VERSION);
   });
 
   it('returns stored settings', async () => {
-    const stored: FilterSettings = { rules: [makeRule()], enabled: false, showFilterBadge: false };
+    const stored: FilterSettings = {
+      version: SETTINGS_VERSION,
+      rules: [makeRule()],
+      enabled: false,
+      showHiddenTweets: true,
+    };
     await saveSettings(stored);
     const loaded = await loadSettings();
     expect(loaded.enabled).toBe(false);
     expect(loaded.rules).toHaveLength(1);
-    expect(loaded.showFilterBadge).toBe(false);
+    expect(loaded.showHiddenTweets).toBe(true);
+  });
+
+  it('migrates settings with old version to current version', async () => {
+    const oldSettings = { version: 0, rules: [], enabled: true, showHiddenTweets: false };
+    stores.sync['xfilter:settings'] = JSON.parse(JSON.stringify(oldSettings));
+    const loaded = await loadSettings();
+    expect(loaded.version).toBe(SETTINGS_VERSION);
   });
 });
 
@@ -121,7 +160,7 @@ describe('updateRule', () => {
   });
 });
 
-describe('location cache', () => {
+describe('location cache (individual keys)', () => {
   it('saves and retrieves location by username', async () => {
     await saveLocation('TestUser', 'Tokyo');
     const location = await getCachedLocation('testuser');
@@ -133,8 +172,26 @@ describe('location cache', () => {
     expect(location).toBeNull();
   });
 
-  it('loadLocationCache returns empty object when none stored', async () => {
+  it('loadLocationCache returns all cached locations', async () => {
+    await saveLocation('user1', 'NYC');
+    await saveLocation('user2', 'LA');
     const cache = await loadLocationCache();
+    expect(Object.keys(cache)).toHaveLength(2);
+    expect(cache['user1']).toBe('NYC');
+    expect(cache['user2']).toBe('LA');
+  });
+
+  it('getCachedLocationsBatch returns multiple locations in one call', async () => {
+    await saveLocation('user1', 'NYC');
+    await saveLocation('user2', 'LA');
+    const cache = await getCachedLocationsBatch(['user1', 'user2', 'unknown']);
+    expect(Object.keys(cache)).toHaveLength(2);
+    expect(cache['user1']).toBe('NYC');
+    expect(cache['user2']).toBe('LA');
+  });
+
+  it('getCachedLocationsBatch returns empty for empty input', async () => {
+    const cache = await getCachedLocationsBatch([]);
     expect(cache).toEqual({});
   });
 });

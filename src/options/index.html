@@ -9,78 +9,83 @@
 <body>
   <div class="options-container">
     <header>
-      <h1>X Filter Settings</h1>
+      <h1 data-i18n="optionsTitle">X Filter Settings</h1>
       <label class="toggle">
         <input type="checkbox" id="masterToggle" />
         <span class="toggle-slider"></span>
-        <span class="toggle-label">Filtering enabled</span>
+        <span class="toggle-label" data-i18n="filteringEnabled">Filtering enabled</span>
       </label>
     </header>
 
     <section class="card">
-      <h2>Add Filter Rule</h2>
+      <h2 data-i18n="addFilterRule">Add Filter Rule</h2>
       <div class="form-row">
         <label>
-          Target
+          <span data-i18n="thTarget">Target</span>
           <select id="ruleTarget">
-            <option value="content">Content (tweet text)</option>
-            <option value="username">Username</option>
-            <option value="location">User Location</option>
+            <option value="content" data-i18n="targetContentFull">Content (tweet text)</option>
+            <option value="username" data-i18n="targetUsername">Username</option>
+            <option value="location" data-i18n="targetUserLocation">User Location</option>
           </select>
         </label>
         <label>
-          Match Mode
+          <span data-i18n="thMode">Match Mode</span>
           <select id="ruleMode">
-            <option value="string">String (substring match)</option>
-            <option value="regex">Regex</option>
+            <option value="string" data-i18n="modeStringFull">String (substring match)</option>
+            <option value="regex" data-i18n="modeRegexFull">Regex</option>
           </select>
         </label>
         <label>
-          Action
+          <span data-i18n="thAction">Action</span>
           <select id="ruleAction">
-            <option value="hide">Hide completely</option>
-            <option value="collapse">Collapse (show placeholder)</option>
+            <option value="hide" data-i18n="actionHideFull">Hide completely</option>
+            <option value="collapse" data-i18n="actionCollapseFull">Collapse (show placeholder)</option>
           </select>
         </label>
       </div>
       <div class="form-row">
         <label class="grow">
-          Pattern
-          <input type="text" id="rulePattern" placeholder="e.g. crypto|nft  or  promoted content" />
+          <span data-i18n="pattern">Pattern</span>
+          <input type="text" id="rulePattern" data-i18n-placeholder="patternPlaceholder" />
         </label>
         <label class="checkbox-label">
           <input type="checkbox" id="ruleCaseSensitive" />
-          Case sensitive
+          <span data-i18n="caseSensitive">Case sensitive</span>
         </label>
       </div>
-      <button id="addRuleBtn" class="btn-primary">Add Rule</button>
+      <div id="regexError" class="regex-error" style="display:none;"></div>
+      <button id="addRuleBtn" class="btn-primary" data-i18n="addRuleBtn">Add Rule</button>
     </section>
 
     <section class="card">
-      <h2>Filter Rules</h2>
+      <h2 data-i18n="filterRules">Filter Rules</h2>
       <table class="rule-table">
         <thead>
           <tr>
-            <th>Enabled</th>
-            <th>Target</th>
-            <th>Mode</th>
-            <th>Pattern</th>
-            <th>Action</th>
-            <th>Case</th>
+            <th data-i18n="thEnabled">Enabled</th>
+            <th data-i18n="thTarget">Target</th>
+            <th data-i18n="thMode">Mode</th>
+            <th data-i18n="thPattern">Pattern</th>
+            <th data-i18n="thAction">Action</th>
+            <th data-i18n="thCase">Case</th>
             <th></th>
           </tr>
         </thead>
         <tbody id="ruleTableBody"></tbody>
       </table>
-      <div id="emptyState" class="empty-state" style="display:none;">No filter rules configured.</div>
+      <div id="emptyState" class="empty-state" style="display:none;"></div>
+    </section>
+
+    <section class="card note-card">
+      <p data-i18n="locationNote">Note: Location filtering requires visiting a user's profile page first to cache their location.</p>
     </section>
 
     <section class="card">
-      <h2>Export / Import</h2>
+      <h2 data-i18n="exportRules">Export / Import</h2>
       <div class="btn-group">
-        <button id="exportBtn" class="btn-secondary">Export Rules</button>
+        <button id="exportBtn" class="btn-secondary" data-i18n="exportRules">Export Rules</button>
         <label class="btn-secondary file-label">
-          Import Rules
+          <span data-i18n="importRules">Import Rules</span>
           <input type="file" id="importInput" accept=".json" hidden />
         </label>
       </div>

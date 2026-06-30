@@ -1,6 +1,8 @@
-import type { FilterRule, FilterSettings, FilterTarget, MatchMode } from '../shared/types';
+import type { FilterRule, FilterSettings, FilterTarget, MatchMode, FilterAction } from '../shared/types';
 import { addRule, loadSettings, removeRule, saveSettings, updateRule } from '../shared/storage';
-import { sendSettingsUpdated } from '../shared/messaging';
+import { broadcastSettingsUpdated } from '../shared/messaging';
+import { applyI18n, getMessage } from '../shared/i18n';
+import { validateRegex } from '../shared/validation';
 
 let settings: FilterSettings | null = null;
 
@@ -8,7 +10,9 @@ document.addEventListener('DOMContentLoaded', init);
 
 async function init(): Promise<void> {
   settings = await loadSettings();
+  applyI18n();
   renderMasterToggle();
+  renderShowHiddenToggle();
   renderRuleList();
   bindEvents();
 }
@@ -18,12 +22,24 @@ function renderMasterToggle(): void {
   toggle.checked = settings!.enabled;
 }
 
+function renderShowHiddenToggle(): void {
+  const toggle = document.getElementById('showHiddenToggle') as HTMLInputElement;
+  toggle.checked = settings!.showHiddenTweets;
+}
+
 function bindEvents(): void {
   const masterToggle = document.getElementById('masterToggle') as HTMLInputElement;
   masterToggle.addEventListener('change', async () => {
     settings!.enabled = masterToggle.checked;
     await saveSettings(settings!);
-    sendSettingsUpdated(settings!);
+    void broadcastSettingsUpdated(settings!);
+  });
+
+  const showHiddenToggle = document.getElementById('showHiddenToggle') as HTMLInputElement;
+  showHiddenToggle.addEventListener('change', async () => {
+    settings!.showHiddenTweets = showHiddenToggle.checked;
+    await saveSettings(settings!);
+    void broadcastSettingsUpdated(settings!);
   });
 
   document.getElementById('addRuleBtn')!.addEventListener('click', handleQuickAdd);
@@ -41,24 +57,38 @@ async function handleQuickAdd(): Promise<void> {
   const patternInput = document.getElementById('quickPattern') as HTMLInputElement;
   const targetSelect = document.getElementById('quickTarget') as HTMLSelectElement;
   const modeSelect = document.getElementById('quickMode') as HTMLSelectElement;
+  const actionSelect = document.getElementById('quickAction') as HTMLSelectElement;
+  const caseSensitiveInput = document.getElementById('quickCaseSensitive') as HTMLInputElement;
+  const errorEl = document.getElementById('regexError')!;
 
   const pattern = patternInput.value.trim();
   if (!pattern) return;
 
+  const mode = modeSelect.value as MatchMode;
+  if (mode === 'regex') {
+    const validation = validateRegex(pattern);
+    if (!validation.valid) {
+      errorEl.textContent = getMessage('invalidRegex', validation.error ?? '');
+      errorEl.style.display = 'block';
+      return;
+    }
+  }
+  errorEl.style.display = 'none';
+
   const rule: FilterRule = {
     id: crypto.randomUUID(),
     target: targetSelect.value as FilterTarget,
-    matchMode: modeSelect.value as MatchMode,
+    matchMode: mode,
     pattern,
-    action: 'hide',
+    action: actionSelect.value as FilterAction,
     enabled: true,
-    caseSensitive: false,
+    caseSensitive: caseSensitiveInput.checked,
     createdAt: Date.now(),
   };
 
   settings = await addRule(rule);
   patternInput.value = '';
-  sendSettingsUpdated(settings);
+  void broadcastSettingsUpdated(settings);
   renderRuleList();
 }
 
@@ -67,7 +97,7 @@ function renderRuleList(): void {
   container.innerHTML = '';
 
   if (settings!.rules.length === 0) {
-    container.innerHTML = '<div class="empty-state">No filter rules yet. Add one above.</div>';
+    container.innerHTML = `<div class="empty-state">${getMessage('emptyRules')}</div>`;
     return;
   }
 
@@ -86,7 +116,7 @@ function createRuleElement(rule: FilterRule): HTMLElement {
   toggle.checked = rule.enabled;
   toggle.addEventListener('change', async () => {
     settings = await updateRule(rule.id, { enabled: toggle.checked });
-    sendSettingsUpdated(settings);
+    void broadcastSettingsUpdated(settings);
     renderRuleList();
   });
 
@@ -110,7 +140,7 @@ function createRuleElement(rule: FilterRule): HTMLElement {
   delBtn.title = 'Delete rule';
   delBtn.addEventListener('click', async () => {
     settings = await removeRule(rule.id);
-    sendSettingsUpdated(settings);
+    void broadcastSettingsUpdated(settings);
     renderRuleList();
   });
 

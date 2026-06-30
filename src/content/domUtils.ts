@@ -1,4 +1,4 @@
-import { DOM_SELECTORS } from '../shared/constants';
+import { DOM_SELECTORS, SYSTEM_PAGES } from '../shared/constants';
 import type { TweetMetadata } from '../shared/types';
 
 export function findTweetElements(root: ParentNode = document): HTMLElement[] {
@@ -45,9 +45,7 @@ function extractUserLocation(tweetEl: HTMLElement): string | null {
 export function getProfileUsernameFromUrl(): string | null {
   const match = window.location.pathname.match(/^\/([A-Za-z0-9_]{1,15})(?:\/|$)/);
   if (!match) return null;
-  if (['home', 'explore', 'notifications', 'messages', 'search', 'settings', 'compose'].includes(match[1])) {
-    return null;
-  }
+  if ((SYSTEM_PAGES as readonly string[]).includes(match[1])) return null;
   return match[1];
 }
 

@@ -1,6 +1,8 @@
 import type { FilterRule, FilterSettings, FilterTarget, MatchMode, FilterAction } from '../shared/types';
 import { addRule, loadSettings, removeRule, saveSettings, updateRule } from '../shared/storage';
-import { sendSettingsUpdated } from '../shared/messaging';
+import { broadcastSettingsUpdated } from '../shared/messaging';
+import { applyI18n, getMessage } from '../shared/i18n';
+import { validateRegex } from '../shared/validation';
 
 let settings: FilterSettings | null = null;
 
@@ -8,6 +10,7 @@ document.addEventListener('DOMContentLoaded', init);
 
 async function init(): Promise<void> {
   settings = await loadSettings();
+  applyI18n();
   renderMasterToggle();
   renderRuleTable();
   bindEvents();
@@ -23,7 +26,7 @@ function bindEvents(): void {
   masterToggle.addEventListener('change', async () => {
     settings!.enabled = masterToggle.checked;
     await saveSettings(settings!);
-    sendSettingsUpdated(settings!);
+    void broadcastSettingsUpdated(settings!);
   });
 
   document.getElementById('addRuleBtn')!.addEventListener('click', handleAddRule);
@@ -41,8 +44,19 @@ async function handleAddRule(): Promise<void> {
   const action = (document.getElementById('ruleAction') as HTMLSelectElement).value as FilterAction;
   const pattern = (document.getElementById('rulePattern') as HTMLInputElement).value.trim();
   const caseSensitive = (document.getElementById('ruleCaseSensitive') as HTMLInputElement).checked;
+  const errorEl = document.getElementById('regexError')!;
 
   if (!pattern) return;
+
+  if (matchMode === 'regex') {
+    const validation = validateRegex(pattern);
+    if (!validation.valid) {
+      errorEl.textContent = getMessage('invalidRegex', validation.error ?? '');
+      errorEl.style.display = 'block';
+      return;
+    }
+  }
+  errorEl.style.display = 'none';
 
   const rule: FilterRule = {
     id: crypto.randomUUID(),
@@ -57,7 +71,7 @@ async function handleAddRule(): Promise<void> {
 
   settings = await addRule(rule);
   (document.getElementById('rulePattern') as HTMLInputElement).value = '';
-  sendSettingsUpdated(settings);
+  void broadcastSettingsUpdated(settings);
   renderRuleTable();
 }
 
@@ -67,6 +81,7 @@ function renderRuleTable(): void {
   tbody.innerHTML = '';
 
   if (settings!.rules.length === 0) {
+    emptyState.textContent = getMessage('emptyRulesOptions');
     emptyState.style.display = 'block';
     return;
   }
@@ -86,7 +101,7 @@ function createRuleRow(rule: FilterRule): HTMLTableRowElement {
   toggle.checked = rule.enabled;
   toggle.addEventListener('change', async () => {
     settings = await updateRule(rule.id, { enabled: toggle.checked });
-    sendSettingsUpdated(settings);
+    void broadcastSettingsUpdated(settings);
   });
   toggleCell.appendChild(toggle);
   row.appendChild(toggleCell);
@@ -101,7 +116,7 @@ function createRuleRow(rule: FilterRule): HTMLTableRowElement {
   row.appendChild(patternCell);
 
   appendCell(row, rule.action);
-  appendCell(row, rule.caseSensitive ? 'Yes' : 'No');
+  appendCell(row, rule.caseSensitive ? getMessage('yes') : getMessage('no'));
 
   const actionCell = document.createElement('td');
   const delBtn = document.createElement('button');
@@ -110,7 +125,7 @@ function createRuleRow(rule: FilterRule): HTMLTableRowElement {
   delBtn.title = 'Delete rule';
   delBtn.addEventListener('click', async () => {
     settings = await removeRule(rule.id);
-    sendSettingsUpdated(settings);
+    void broadcastSettingsUpdated(settings);
     renderRuleTable();
   });
   actionCell.appendChild(delBtn);
@@ -141,16 +156,21 @@ async function handleImport(e: Event): Promise<void> {
   const file = input.files?.[0];
   if (!file) return;
 
+  if (!confirm(getMessage('confirmImport'))) {
+    input.value = '';
+    return;
+  }
+
   try {
     const text = await file.text();
     const imported = JSON.parse(text) as FilterSettings;
     if (!Array.isArray(imported.rules)) throw new Error('Invalid file format');
     settings = { ...settings!, rules: imported.rules };
     await saveSettings(settings);
-    sendSettingsUpdated(settings);
+    void broadcastSettingsUpdated(settings);
     renderRuleTable();
   } catch {
-    alert('Failed to import: invalid file format');
+    alert(getMessage('failedImport'));
   } finally {
     input.value = '';
   }

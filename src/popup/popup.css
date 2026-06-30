@@ -9,6 +9,16 @@
   --danger: #f4212e;
 }
 
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #fff;
+    --surface: #f7f9f9;
+    --border: #eff3f4;
+    --text: #0f1419;
+    --text-muted: #536471;
+  }
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -82,10 +92,10 @@ body {
 }
 
 .quick-add {
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 }
 
-.quick-add input {
+.quick-add input[type="text"] {
   width: 100%;
   padding: 8px;
   border-radius: 6px;
@@ -96,7 +106,7 @@ body {
   margin-bottom: 6px;
 }
 
-.quick-add input:focus {
+.quick-add input[type="text"]:focus {
   outline: none;
   border-color: var(--primary);
 }
@@ -104,6 +114,7 @@ body {
 .quick-add-controls {
   display: flex;
   gap: 6px;
+  margin-bottom: 6px;
 }
 
 .quick-add-controls select {
@@ -114,6 +125,40 @@ body {
   background: var(--surface);
   color: var(--text);
   font-size: 12px;
+}
+
+.quick-add-row2 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.checkbox-label input {
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+}
+
+.regex-error {
+  color: var(--danger);
+  font-size: 12px;
+  padding: 4px 0;
+  margin-bottom: 4px;
+}
+
+.show-hidden-row {
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+  margin-bottom: 8px;
 }
 
 .btn-primary {
@@ -132,7 +177,7 @@ body {
 }
 
 .rule-list {
-  max-height: 280px;
+  max-height: 240px;
   overflow-y: auto;
 }
 
