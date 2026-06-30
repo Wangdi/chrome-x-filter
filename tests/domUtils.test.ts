@@ -1,16 +1,9 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { findTweetElements, extractTweetMetadata, getProfileUsernameFromUrl, getProfileLocationFromPage } from '../src/content/domUtils';
 
-function createTweetElement(opts: { text?: string; username?: string; location?: string }): HTMLElement {
+function createTweetElement(opts: { text?: string; username?: string; location?: string; mentions?: string[] }): HTMLElement {
   const article = document.createElement('article');
   article.setAttribute('data-testid', 'tweet');
-
-  if (opts.text) {
-    const textDiv = document.createElement('div');
-    textDiv.setAttribute('data-testid', 'tweetText');
-    textDiv.textContent = opts.text;
-    article.appendChild(textDiv);
-  }
 
   if (opts.username) {
     const link = document.createElement('a');
@@ -18,6 +11,24 @@ function createTweetElement(opts: { text?: string; username?: string; location?:
     link.setAttribute('href', `/${opts.username}`);
     link.textContent = `@${opts.username}`;
     article.appendChild(link);
+  }
+
+  if (opts.text) {
+    const textDiv = document.createElement('div');
+    textDiv.setAttribute('data-testid', 'tweetText');
+    textDiv.textContent = opts.text;
+
+    if (opts.mentions) {
+      for (const mention of opts.mentions) {
+        const mentionLink = document.createElement('a');
+        mentionLink.setAttribute('role', 'link');
+        mentionLink.setAttribute('href', `/${mention}`);
+        mentionLink.textContent = `@${mention}`;
+        textDiv.appendChild(mentionLink);
+      }
+    }
+
+    article.appendChild(textDiv);
   }
 
   if (opts.location) {
@@ -42,7 +53,7 @@ describe('findTweetElements', () => {
 
 describe('extractTweetMetadata', () => {
   it('extracts text content from tweet', () => {
-    const el = createTweetElement({ text: 'My tweet text' });
+    const el = createTweetElement({ text: 'My tweet text', username: 'user' });
     const metadata = extractTweetMetadata(el);
     expect(metadata.text).toBe('My tweet text');
   });
@@ -51,6 +62,27 @@ describe('extractTweetMetadata', () => {
     const el = createTweetElement({ text: 'hi', username: 'johndoe' });
     const metadata = extractTweetMetadata(el);
     expect(metadata.username).toBe('johndoe');
+  });
+
+  it('does not extract mentioned user as tweet author', () => {
+    const el = createTweetElement({
+      text: 'Hello ',
+      username: 'author',
+      mentions: ['mentioned_user'],
+    });
+    const metadata = extractTweetMetadata(el);
+    expect(metadata.username).toBe('author');
+    expect(metadata.username).not.toBe('mentioned_user');
+  });
+
+  it('extracts author even when tweet has multiple mentions', () => {
+    const el = createTweetElement({
+      text: 'Hi ',
+      username: 'realauthor',
+      mentions: ['user1', 'user2', 'user3'],
+    });
+    const metadata = extractTweetMetadata(el);
+    expect(metadata.username).toBe('realauthor');
   });
 
   it('extracts location from UserLocation span', () => {

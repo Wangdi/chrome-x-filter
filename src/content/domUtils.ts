@@ -20,7 +20,12 @@ function extractTweetText(tweetEl: HTMLElement): string {
 }
 
 function extractUsername(tweetEl: HTMLElement): string {
-  const links = tweetEl.querySelectorAll<HTMLAnchorElement>('a[role="link"][href]');
+  const tweetTextEl = tweetEl.querySelector<HTMLElement>(DOM_SELECTORS.TWEET_TEXT);
+
+  const links = Array.from(
+    tweetEl.querySelectorAll<HTMLAnchorElement>('a[role="link"][href]'),
+  ).filter((link) => !tweetTextEl?.contains(link));
+
   for (const link of links) {
     const text = link.textContent?.trim() ?? '';
     const handleMatch = text.match(/^@([A-Za-z0-9_]{1,15})$/);

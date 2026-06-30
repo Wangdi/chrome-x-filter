@@ -1,9 +1,13 @@
-import type { FilterRule } from './types';
+import type { FilterRule, FilterTarget, MatchMode, FilterAction } from './types';
 
 export interface ValidationResult {
   valid: boolean;
   error?: string;
 }
+
+const VALID_TARGETS: readonly FilterTarget[] = ['content', 'username', 'location'];
+const VALID_MODES: readonly MatchMode[] = ['regex', 'string'];
+const VALID_ACTIONS: readonly FilterAction[] = ['hide', 'collapse'];
 
 export function validateRegex(pattern: string): ValidationResult {
   if (!pattern) return { valid: true };
@@ -21,9 +25,12 @@ export function isValidRule(rule: unknown): rule is FilterRule {
   return (
     typeof r.id === 'string' &&
     typeof r.target === 'string' &&
+    (VALID_TARGETS as readonly string[]).includes(r.target) &&
     typeof r.matchMode === 'string' &&
+    (VALID_MODES as readonly string[]).includes(r.matchMode) &&
     typeof r.pattern === 'string' &&
     typeof r.action === 'string' &&
+    (VALID_ACTIONS as readonly string[]).includes(r.action) &&
     typeof r.enabled === 'boolean' &&
     typeof r.caseSensitive === 'boolean' &&
     typeof r.createdAt === 'number'

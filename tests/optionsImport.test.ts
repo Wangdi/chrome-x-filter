@@ -21,6 +21,34 @@ describe('isValidRule', () => {
     expect(isValidRule(makeValidRule())).toBe(true);
   });
 
+  it('returns true for all valid target values', () => {
+    expect(isValidRule(makeValidRule({ target: 'content' }))).toBe(true);
+    expect(isValidRule(makeValidRule({ target: 'username' }))).toBe(true);
+    expect(isValidRule(makeValidRule({ target: 'location' }))).toBe(true);
+  });
+
+  it('returns true for all valid matchMode values', () => {
+    expect(isValidRule(makeValidRule({ matchMode: 'string' }))).toBe(true);
+    expect(isValidRule(makeValidRule({ matchMode: 'regex' }))).toBe(true);
+  });
+
+  it('returns true for all valid action values', () => {
+    expect(isValidRule(makeValidRule({ action: 'hide' }))).toBe(true);
+    expect(isValidRule(makeValidRule({ action: 'collapse' }))).toBe(true);
+  });
+
+  it('returns false for invalid target value', () => {
+    expect(isValidRule(makeValidRule({ target: 'invalid' as unknown as FilterRule['target'] }))).toBe(false);
+  });
+
+  it('returns false for invalid matchMode value', () => {
+    expect(isValidRule(makeValidRule({ matchMode: 'glob' as unknown as FilterRule['matchMode'] }))).toBe(false);
+  });
+
+  it('returns false for invalid action value', () => {
+    expect(isValidRule(makeValidRule({ action: 'delete' as unknown as FilterRule['action'] }))).toBe(false);
+  });
+
   it('returns false for null', () => {
     expect(isValidRule(null)).toBe(false);
   });
@@ -59,6 +87,7 @@ describe('isValidRule', () => {
       makeValidRule({ id: 'valid-2' }),
       null,
       'not a rule',
+      makeValidRule({ id: 'bad-target', target: 'invalid' as unknown as FilterRule['target'] }),
     ];
     const valid = rules.filter(isValidRule);
     expect(valid).toHaveLength(2);
