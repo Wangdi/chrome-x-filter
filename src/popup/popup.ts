@@ -35,16 +35,28 @@ function renderShowHiddenToggle(): void {
 function bindEvents(): void {
   const masterToggle = document.getElementById('masterToggle') as HTMLInputElement;
   masterToggle.addEventListener('change', async () => {
+    const previous = settings.enabled;
     settings.enabled = masterToggle.checked;
-    await saveSettings(settings);
-    void broadcastSettingsUpdated(settings);
+    try {
+      await saveSettings(settings);
+      void broadcastSettingsUpdated(settings);
+    } catch {
+      settings.enabled = previous;
+      masterToggle.checked = previous;
+    }
   });
 
   const showHiddenToggle = document.getElementById('showHiddenToggle') as HTMLInputElement;
   showHiddenToggle.addEventListener('change', async () => {
+    const previous = settings.showHiddenTweets;
     settings.showHiddenTweets = showHiddenToggle.checked;
-    await saveSettings(settings);
-    void broadcastSettingsUpdated(settings);
+    try {
+      await saveSettings(settings);
+      void broadcastSettingsUpdated(settings);
+    } catch {
+      settings.showHiddenTweets = previous;
+      showHiddenToggle.checked = previous;
+    }
   });
 
   document.getElementById('addRuleBtn')!.addEventListener('click', handleQuickAdd);
@@ -91,10 +103,15 @@ async function handleQuickAdd(): Promise<void> {
     createdAt: Date.now(),
   };
 
-  settings = await addRule(rule);
-  patternInput.value = '';
-  void broadcastSettingsUpdated(settings);
-  renderRuleList();
+  try {
+    settings = await addRule(rule);
+    patternInput.value = '';
+    void broadcastSettingsUpdated(settings);
+    renderRuleList();
+  } catch {
+    errorEl.textContent = getMessage('storageError');
+    errorEl.style.display = 'block';
+  }
 }
 
 function renderRuleList(): void {
@@ -120,9 +137,16 @@ function createRuleElement(rule: FilterRule): HTMLElement {
   toggle.className = 'rule-toggle';
   toggle.checked = rule.enabled;
   toggle.addEventListener('change', async () => {
-    settings = await updateRule(rule.id, { enabled: toggle.checked });
-    void broadcastSettingsUpdated(settings);
-    renderRuleList();
+    const previous = rule.enabled;
+    rule.enabled = toggle.checked;
+    try {
+      settings = await updateRule(rule.id, { enabled: toggle.checked });
+      void broadcastSettingsUpdated(settings);
+      renderRuleList();
+    } catch {
+      rule.enabled = previous;
+      toggle.checked = previous;
+    }
   });
 
   const info = document.createElement('div');
@@ -144,9 +168,13 @@ function createRuleElement(rule: FilterRule): HTMLElement {
   delBtn.textContent = '\u00d7';
   delBtn.title = 'Delete rule';
   delBtn.addEventListener('click', async () => {
-    settings = await removeRule(rule.id);
-    void broadcastSettingsUpdated(settings);
-    renderRuleList();
+    try {
+      settings = await removeRule(rule.id);
+      void broadcastSettingsUpdated(settings);
+      renderRuleList();
+    } catch {
+      // Rule remains in the list; no action needed.
+    }
   });
 
   el.appendChild(toggle);

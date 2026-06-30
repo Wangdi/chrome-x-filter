@@ -178,5 +178,8 @@
   },
   "exportImport": {
     "message": "导出 / 导入"
+  },
+  "storageError": {
+    "message": "保存设置失败，存储空间可能已满。"
   }
 }

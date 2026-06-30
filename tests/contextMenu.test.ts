@@ -1,16 +1,35 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { extractUsernameFromLink, resolveAction } from '../src/background/contextMenu';
+import { extractUsernameFromLink, resolveAction, handleContextMenuClick } from '../src/background/contextMenu';
 
-function mockI18n(): void {
+function mockChrome(badgeText: string[] = []): void {
   globalThis.chrome = {
     i18n: {
-      getMessage: vi.fn((key: string) => key),
+      getMessage: vi.fn((key: string, ...args: string[]) => {
+        const map: Record<string, string> = {
+          ctxBlock: 'Block this user',
+          ctxMute: 'Mute this user',
+          quickLoading: '...',
+          quickDone: 'Done',
+          quickError: 'Error',
+        };
+        if (key === 'userNotFound') return `User @${args[0] ?? ''} not found`;
+        return map[key] ?? key;
+      }),
+    },
+    action: {
+      setBadgeText: vi.fn(async (details: { text: string }) => {
+        badgeText.push(details.text);
+      }),
+      setBadgeBackgroundColor: vi.fn(async () => undefined),
+    },
+    cookies: {
+      get: vi.fn(async () => ({ value: 'csrf-token' })),
     },
   } as unknown as typeof chrome;
 }
 
 beforeEach(() => {
-  mockI18n();
+  mockChrome();
 });
 
 describe('extractUsernameFromLink', () => {
@@ -52,5 +71,51 @@ describe('resolveAction', () => {
   it('returns null for unknown menu id', () => {
     expect(resolveAction('unknown')).toBeNull();
     expect(resolveAction(999)).toBeNull();
+  });
+});
+
+describe('handleContextMenuClick', () => {
+  it('does nothing for unknown menu item id', () => {
+    handleContextMenuClick({ menuItemId: 'unknown', linkUrl: 'https://x.com/user' } as chrome.contextMenus.OnClickData);
+    expect(chrome.action.setBadgeText).not.toHaveBeenCalled();
+  });
+
+  it('does nothing when username cannot be extracted', () => {
+    handleContextMenuClick({ menuItemId: 'xfilter-block', linkUrl: 'https://x.com/home' } as chrome.contextMenus.OnClickData);
+    expect(chrome.action.setBadgeText).not.toHaveBeenCalled();
+  });
+
+  it('shows badge feedback for block action with valid username', async () => {
+    const badgeTexts: string[] = [];
+    globalThis.chrome = {
+      i18n: {
+        getMessage: vi.fn((key: string) => {
+          const map: Record<string, string> = {
+            quickLoading: '...',
+            quickDone: 'Done',
+            quickError: 'Error',
+            notLoggedIn: 'Not logged in',
+          };
+          return map[key] ?? key;
+        }),
+      },
+      action: {
+        setBadgeText: vi.fn(async (details: { text: string }) => {
+          badgeTexts.push(details.text);
+        }),
+        setBadgeBackgroundColor: vi.fn(async () => undefined),
+      },
+      cookies: {
+        get: vi.fn(async () => null),
+      },
+    } as unknown as typeof chrome;
+
+    handleContextMenuClick({
+      menuItemId: 'xfilter-block',
+      linkUrl: 'https://x.com/spammer',
+    } as chrome.contextMenus.OnClickData);
+
+    await vi.waitFor(() => expect(badgeTexts.length).toBeGreaterThanOrEqual(2));
+    expect(badgeTexts[0]).toBe('...');
   });
 });

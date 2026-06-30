@@ -8,6 +8,8 @@ const MENU_IDS = {
   MUTE: `${CONTEXT_MENU_PREFIX}mute`,
 } as const;
 
+const BADGE_DISPLAY_MS = 3000;
+
 export function setupContextMenu(): void {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({
@@ -30,7 +32,30 @@ export function handleContextMenuClick(info: chrome.contextMenus.OnClickData): v
   if (!action) return;
   const username = extractUsernameFromLink(info.linkUrl ?? '');
   if (!username) return;
-  void handleBlockMute({ action, username });
+  void executeWithBadgeFeedback(action, username);
+}
+
+async function executeWithBadgeFeedback(
+  action: BlockMuteAction,
+  username: string,
+): Promise<void> {
+  await showBadge(getMessage('quickLoading'), '#1d9bf0');
+  const result = await handleBlockMute({ action, username });
+  if (result.success) {
+    await showBadge(getMessage('quickDone'), '#00ba7c');
+  } else {
+    await showBadge(getMessage('quickError'), '#f4212e');
+  }
+  setTimeout(() => clearBadge(), BADGE_DISPLAY_MS);
+}
+
+async function showBadge(text: string, color: string): Promise<void> {
+  await chrome.action.setBadgeText({ text });
+  await chrome.action.setBadgeBackgroundColor({ color });
+}
+
+async function clearBadge(): Promise<void> {
+  await chrome.action.setBadgeText({ text: '' });
 }
 
 export function resolveAction(menuItemId: string | number): BlockMuteAction | null {

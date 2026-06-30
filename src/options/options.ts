@@ -35,16 +35,28 @@ function renderShowHiddenToggle(): void {
 function bindEvents(): void {
   const masterToggle = document.getElementById('masterToggle') as HTMLInputElement;
   masterToggle.addEventListener('change', async () => {
+    const previous = settings.enabled;
     settings.enabled = masterToggle.checked;
-    await saveSettings(settings);
-    void broadcastSettingsUpdated(settings);
+    try {
+      await saveSettings(settings);
+      void broadcastSettingsUpdated(settings);
+    } catch {
+      settings.enabled = previous;
+      masterToggle.checked = previous;
+    }
   });
 
   const showHiddenToggle = document.getElementById('showHiddenToggle') as HTMLInputElement;
   showHiddenToggle.addEventListener('change', async () => {
+    const previous = settings.showHiddenTweets;
     settings.showHiddenTweets = showHiddenToggle.checked;
-    await saveSettings(settings);
-    void broadcastSettingsUpdated(settings);
+    try {
+      await saveSettings(settings);
+      void broadcastSettingsUpdated(settings);
+    } catch {
+      settings.showHiddenTweets = previous;
+      showHiddenToggle.checked = previous;
+    }
   });
 
   document.getElementById('addRuleBtn')!.addEventListener('click', handleAddRule);
@@ -87,10 +99,15 @@ async function handleAddRule(): Promise<void> {
     createdAt: Date.now(),
   };
 
-  settings = await addRule(rule);
-  (document.getElementById('rulePattern') as HTMLInputElement).value = '';
-  void broadcastSettingsUpdated(settings);
-  renderRuleTable();
+  try {
+    settings = await addRule(rule);
+    (document.getElementById('rulePattern') as HTMLInputElement).value = '';
+    void broadcastSettingsUpdated(settings);
+    renderRuleTable();
+  } catch {
+    errorEl.textContent = getMessage('storageError');
+    errorEl.style.display = 'block';
+  }
 }
 
 function renderRuleTable(): void {
@@ -118,8 +135,15 @@ function createRuleRow(rule: FilterRule): HTMLTableRowElement {
   toggle.type = 'checkbox';
   toggle.checked = rule.enabled;
   toggle.addEventListener('change', async () => {
-    settings = await updateRule(rule.id, { enabled: toggle.checked });
-    void broadcastSettingsUpdated(settings);
+    const previous = rule.enabled;
+    rule.enabled = toggle.checked;
+    try {
+      settings = await updateRule(rule.id, { enabled: toggle.checked });
+      void broadcastSettingsUpdated(settings);
+    } catch {
+      rule.enabled = previous;
+      toggle.checked = previous;
+    }
   });
   toggleCell.appendChild(toggle);
   row.appendChild(toggleCell);
@@ -142,9 +166,13 @@ function createRuleRow(rule: FilterRule): HTMLTableRowElement {
   delBtn.textContent = '\u00d7';
   delBtn.title = 'Delete rule';
   delBtn.addEventListener('click', async () => {
-    settings = await removeRule(rule.id);
-    void broadcastSettingsUpdated(settings);
-    renderRuleTable();
+    try {
+      settings = await removeRule(rule.id);
+      void broadcastSettingsUpdated(settings);
+      renderRuleTable();
+    } catch {
+      // Rule remains in the table; no action needed.
+    }
   });
   actionCell.appendChild(delBtn);
   row.appendChild(actionCell);
@@ -169,7 +197,6 @@ function handleExport(): void {
   URL.revokeObjectURL(url);
 }
 
-
 async function handleImport(e: Event): Promise<void> {
   const input = e.target as HTMLInputElement;
   const file = input.files?.[0];
@@ -183,7 +210,11 @@ async function handleImport(e: Event): Promise<void> {
   try {
     const text = await file.text();
     const imported = JSON.parse(text) as unknown;
-    if (typeof imported !== 'object' || imported === null || !Array.isArray((imported as FilterSettings).rules)) {
+    if (
+      typeof imported !== 'object' ||
+      imported === null ||
+      !Array.isArray((imported as FilterSettings).rules)
+    ) {
       throw new Error('Invalid file format');
     }
     const rawRules = (imported as FilterSettings).rules;
@@ -201,5 +232,3 @@ async function handleImport(e: Event): Promise<void> {
     input.value = '';
   }
 }
-
-

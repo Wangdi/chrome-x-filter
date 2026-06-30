@@ -178,5 +178,8 @@
   },
   "exportImport": {
     "message": "Export / Import"
+  },
+  "storageError": {
+    "message": "Failed to save settings. Storage may be full."
   }
 }
