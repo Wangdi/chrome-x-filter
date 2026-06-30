@@ -33,7 +33,12 @@ describe('matchRule - content string', () => {
   });
 
   it('matches substring case-sensitively when enabled', () => {
-    const rule = makeRule({ target: 'content', matchMode: 'string', pattern: 'Hello', caseSensitive: true });
+    const rule = makeRule({
+      target: 'content',
+      matchMode: 'string',
+      pattern: 'Hello',
+      caseSensitive: true,
+    });
     expect(matchRule(rule, makeMetadata({ text: 'Hello world' }))).toBe(true);
     expect(matchRule(rule, makeMetadata({ text: 'hello world' }))).toBe(false);
   });
@@ -100,7 +105,10 @@ describe('findMatchingRules', () => {
       makeRule({ id: '2', target: 'content', pattern: 'goodbye' }),
       makeRule({ id: '3', target: 'username', pattern: 'testuser' }),
     ];
-    const matches = findMatchingRules(rules, makeMetadata({ text: 'Hello world', username: 'testuser' }));
+    const matches = findMatchingRules(
+      rules,
+      makeMetadata({ text: 'Hello world', username: 'testuser' }),
+    );
     expect(matches).toHaveLength(2);
     expect(matches.map((r) => r.id)).toEqual(['1', '3']);
   });

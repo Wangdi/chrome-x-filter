@@ -1,7 +1,17 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { findTweetElements, extractTweetMetadata, getProfileUsernameFromUrl, getProfileLocationFromPage } from '../src/content/domUtils';
+import {
+  findTweetElements,
+  extractTweetMetadata,
+  getProfileUsernameFromUrl,
+  getProfileLocationFromPage,
+} from '../src/content/domUtils';
 
-function createTweetElement(opts: { text?: string; username?: string; location?: string; mentions?: string[] }): HTMLElement {
+function createTweetElement(opts: {
+  text?: string;
+  username?: string;
+  location?: string;
+  mentions?: string[];
+}): HTMLElement {
   const article = document.createElement('article');
   article.setAttribute('data-testid', 'tweet');
 

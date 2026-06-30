@@ -21,11 +21,7 @@ function mockI18n(): void {
   } as unknown as typeof chrome;
 }
 
-function mockFetch(
-  userId: string | null,
-  blockStatus: number,
-  userShowStatus: number = 200,
-): void {
+function mockFetch(userId: string | null, blockStatus: number, userShowStatus: number = 200): void {
   const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => {
     if (url.includes(X_API.USER_SHOW)) {
       if (!userId || userShowStatus !== 200) {

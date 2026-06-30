@@ -1,4 +1,9 @@
-import { CSS_CLASSES, DOM_SELECTORS, MESSAGE_TYPES, PROCESSING_DEBOUNCE_MS } from '../shared/constants';
+import {
+  CSS_CLASSES,
+  DOM_SELECTORS,
+  MESSAGE_TYPES,
+  PROCESSING_DEBOUNCE_MS,
+} from '../shared/constants';
 import { getMessage } from '../shared/i18n';
 import type { FilterSettings } from '../shared/types';
 import { loadSettings } from '../shared/storage';
@@ -75,9 +80,7 @@ function scheduleProcessing(): void {
 
 async function processTweets(): Promise<void> {
   if (!settings || !settings.enabled) return;
-  const unprocessed = findTweetElements().filter(
-    (t) => !t.hasAttribute('data-xfilter-processed'),
-  );
+  const unprocessed = findTweetElements().filter((t) => !t.hasAttribute('data-xfilter-processed'));
   if (unprocessed.length === 0) return;
 
   const metadataList = unprocessed.map((t) => extractTweetMetadata(t));

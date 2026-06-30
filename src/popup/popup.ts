@@ -1,4 +1,10 @@
-import type { FilterRule, FilterSettings, FilterTarget, MatchMode, FilterAction } from '../shared/types';
+import type {
+  FilterRule,
+  FilterSettings,
+  FilterTarget,
+  MatchMode,
+  FilterAction,
+} from '../shared/types';
 import { addRule, loadSettings, removeRule, saveSettings, updateRule } from '../shared/storage';
 import { broadcastSettingsUpdated } from '../shared/messaging';
 import { applyI18n, getMessage } from '../shared/i18n';

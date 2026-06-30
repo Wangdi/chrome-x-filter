@@ -22,10 +22,12 @@ export async function broadcastSettingsUpdated(settings: FilterSettings): Promis
   await Promise.all(
     tabs.map((tab) =>
       tab.id
-        ? chrome.tabs.sendMessage(tab.id, {
-            type: MESSAGE_TYPES.SETTINGS_UPDATED,
-            payload: settings,
-          }).catch(() => undefined)
+        ? chrome.tabs
+            .sendMessage(tab.id, {
+              type: MESSAGE_TYPES.SETTINGS_UPDATED,
+              payload: settings,
+            })
+            .catch(() => undefined)
         : Promise.resolve(),
     ),
   );

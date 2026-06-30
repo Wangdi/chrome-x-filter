@@ -35,10 +35,7 @@ export function handleContextMenuClick(info: chrome.contextMenus.OnClickData): v
   void executeWithBadgeFeedback(action, username);
 }
 
-async function executeWithBadgeFeedback(
-  action: BlockMuteAction,
-  username: string,
-): Promise<void> {
+async function executeWithBadgeFeedback(action: BlockMuteAction, username: string): Promise<void> {
   await showBadge(getMessage('quickLoading'), '#1d9bf0');
   const result = await handleBlockMute({ action, username });
   if (result.success) {

@@ -1,5 +1,9 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { extractUsernameFromLink, resolveAction, handleContextMenuClick } from '../src/background/contextMenu';
+import {
+  extractUsernameFromLink,
+  resolveAction,
+  handleContextMenuClick,
+} from '../src/background/contextMenu';
 
 function mockChrome(badgeText: string[] = []): void {
   globalThis.chrome = {
@@ -76,12 +80,18 @@ describe('resolveAction', () => {
 
 describe('handleContextMenuClick', () => {
   it('does nothing for unknown menu item id', () => {
-    handleContextMenuClick({ menuItemId: 'unknown', linkUrl: 'https://x.com/user' } as chrome.contextMenus.OnClickData);
+    handleContextMenuClick({
+      menuItemId: 'unknown',
+      linkUrl: 'https://x.com/user',
+    } as chrome.contextMenus.OnClickData);
     expect(chrome.action.setBadgeText).not.toHaveBeenCalled();
   });
 
   it('does nothing when username cannot be extracted', () => {
-    handleContextMenuClick({ menuItemId: 'xfilter-block', linkUrl: 'https://x.com/home' } as chrome.contextMenus.OnClickData);
+    handleContextMenuClick({
+      menuItemId: 'xfilter-block',
+      linkUrl: 'https://x.com/home',
+    } as chrome.contextMenus.OnClickData);
     expect(chrome.action.setBadgeText).not.toHaveBeenCalled();
   });
 

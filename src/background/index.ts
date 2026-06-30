@@ -13,12 +13,10 @@ chrome.runtime.onStartup.addListener(() => {
 
 chrome.contextMenus.onClicked.addListener(handleContextMenuClick);
 
-chrome.runtime.onMessage.addListener(
-  (message: ExtensionMessage, _sender, sendResponse) => {
-    if (message.type === MESSAGE_TYPES.BLOCK_MUTE) {
-      void handleBlockMute(message.payload).then(sendResponse);
-      return true;
-    }
-    return false;
-  },
-);
+chrome.runtime.onMessage.addListener((message: ExtensionMessage, _sender, sendResponse) => {
+  if (message.type === MESSAGE_TYPES.BLOCK_MUTE) {
+    void handleBlockMute(message.payload).then(sendResponse);
+    return true;
+  }
+  return false;
+});

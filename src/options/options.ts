@@ -1,4 +1,10 @@
-import type { FilterRule, FilterSettings, FilterTarget, MatchMode, FilterAction } from '../shared/types';
+import type {
+  FilterRule,
+  FilterSettings,
+  FilterTarget,
+  MatchMode,
+  FilterAction,
+} from '../shared/types';
 import { addRule, loadSettings, removeRule, saveSettings, updateRule } from '../shared/storage';
 import { broadcastSettingsUpdated } from '../shared/messaging';
 import { applyI18n, getMessage } from '../shared/i18n';
@@ -207,6 +213,7 @@ async function handleImport(e: Event): Promise<void> {
     return;
   }
 
+  const previousRules = settings.rules;
   try {
     const text = await file.text();
     const imported = JSON.parse(text) as unknown;
@@ -227,6 +234,7 @@ async function handleImport(e: Event): Promise<void> {
     void broadcastSettingsUpdated(settings);
     renderRuleTable();
   } catch {
+    settings = { ...settings, rules: previousRules };
     alert(getMessage('failedImport'));
   } finally {
     input.value = '';

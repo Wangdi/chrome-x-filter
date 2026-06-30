@@ -38,15 +38,21 @@ describe('isValidRule', () => {
   });
 
   it('returns false for invalid target value', () => {
-    expect(isValidRule(makeValidRule({ target: 'invalid' as unknown as FilterRule['target'] }))).toBe(false);
+    expect(
+      isValidRule(makeValidRule({ target: 'invalid' as unknown as FilterRule['target'] })),
+    ).toBe(false);
   });
 
   it('returns false for invalid matchMode value', () => {
-    expect(isValidRule(makeValidRule({ matchMode: 'glob' as unknown as FilterRule['matchMode'] }))).toBe(false);
+    expect(
+      isValidRule(makeValidRule({ matchMode: 'glob' as unknown as FilterRule['matchMode'] })),
+    ).toBe(false);
   });
 
   it('returns false for invalid action value', () => {
-    expect(isValidRule(makeValidRule({ action: 'delete' as unknown as FilterRule['action'] }))).toBe(false);
+    expect(
+      isValidRule(makeValidRule({ action: 'delete' as unknown as FilterRule['action'] })),
+    ).toBe(false);
   });
 
   it('returns false for null', () => {
