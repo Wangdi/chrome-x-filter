@@ -12,19 +12,21 @@ import './styles.css';
 let settings: FilterSettings | null = null;
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 let locationCache: Record<string, string> = {};
+let lastUrl = location.href;
 
 async function init(): Promise<void> {
   try {
     settings = await loadSettings();
   } catch {
-    return;
+    // Will retry on next settings update message.
   }
   document.documentElement.style.setProperty(
     '--xfilter-badge-text',
-    `'${getMessage('filteredBadge')}'`,
+    JSON.stringify(getMessage('filteredBadge')),
   );
   applyShowHiddenClass();
   observeFeed();
+  observeUrlChanges();
   void cacheProfileLocationIfAvailable();
   chrome.runtime.onMessage.addListener(handleMessage);
 }
@@ -40,6 +42,15 @@ function handleMessage(message: ExtensionMessage): void {
 
 function applyShowHiddenClass(): void {
   document.body.classList.toggle(CSS_CLASSES.SHOW_HIDDEN, settings?.showHiddenTweets ?? false);
+}
+
+function observeUrlChanges(): void {
+  setInterval(() => {
+    if (location.href !== lastUrl) {
+      lastUrl = location.href;
+      void cacheProfileLocationIfAvailable();
+    }
+  }, 1000);
 }
 
 function resetProcessedTweets(): void {
@@ -69,15 +80,17 @@ async function processTweets(): Promise<void> {
   );
   if (unprocessed.length === 0) return;
 
-  const usernames = unprocessed.map((t) => extractTweetMetadata(t).username).filter(Boolean);
+  const metadataList = unprocessed.map((t) => extractTweetMetadata(t));
+  const usernames = metadataList.map((m) => m.username).filter(Boolean);
   if (usernames.length > 0) {
-    locationCache = await fetchCachedLocationsBatch(usernames);
+    locationCache = { ...locationCache, ...(await fetchCachedLocationsBatch(usernames)) };
   }
 
-  for (const tweet of unprocessed) {
+  for (let i = 0; i < unprocessed.length; i++) {
+    const tweet = unprocessed[i];
+    const metadata = metadataList[i];
     tweet.setAttribute('data-xfilter-processed', '1');
 
-    const metadata = extractTweetMetadata(tweet);
     if (!metadata.userLocation && metadata.username) {
       metadata.userLocation = locationCache[metadata.username.toLowerCase()] ?? null;
     }

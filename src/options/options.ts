@@ -2,31 +2,49 @@ import type { FilterRule, FilterSettings, FilterTarget, MatchMode, FilterAction 
 import { addRule, loadSettings, removeRule, saveSettings, updateRule } from '../shared/storage';
 import { broadcastSettingsUpdated } from '../shared/messaging';
 import { applyI18n, getMessage } from '../shared/i18n';
-import { validateRegex } from '../shared/validation';
+import { validateRegex, isValidRule } from '../shared/validation';
+import { createDefaultSettings } from '../shared/constants';
 
-let settings: FilterSettings | null = null;
+let settings: FilterSettings = createDefaultSettings();
 
 document.addEventListener('DOMContentLoaded', init);
 
 async function init(): Promise<void> {
-  settings = await loadSettings();
   applyI18n();
+  try {
+    settings = await loadSettings();
+  } catch {
+    // Use defaults if storage is unavailable.
+  }
   renderMasterToggle();
+  renderShowHiddenToggle();
   renderRuleTable();
   bindEvents();
 }
 
 function renderMasterToggle(): void {
   const toggle = document.getElementById('masterToggle') as HTMLInputElement;
-  toggle.checked = settings!.enabled;
+  toggle.checked = settings.enabled;
+}
+
+function renderShowHiddenToggle(): void {
+  const toggle = document.getElementById('showHiddenToggle') as HTMLInputElement;
+  toggle.checked = settings.showHiddenTweets;
 }
 
 function bindEvents(): void {
   const masterToggle = document.getElementById('masterToggle') as HTMLInputElement;
   masterToggle.addEventListener('change', async () => {
-    settings!.enabled = masterToggle.checked;
-    await saveSettings(settings!);
-    void broadcastSettingsUpdated(settings!);
+    settings.enabled = masterToggle.checked;
+    await saveSettings(settings);
+    void broadcastSettingsUpdated(settings);
+  });
+
+  const showHiddenToggle = document.getElementById('showHiddenToggle') as HTMLInputElement;
+  showHiddenToggle.addEventListener('change', async () => {
+    settings.showHiddenTweets = showHiddenToggle.checked;
+    await saveSettings(settings);
+    void broadcastSettingsUpdated(settings);
   });
 
   document.getElementById('addRuleBtn')!.addEventListener('click', handleAddRule);
@@ -80,14 +98,14 @@ function renderRuleTable(): void {
   const emptyState = document.getElementById('emptyState')!;
   tbody.innerHTML = '';
 
-  if (settings!.rules.length === 0) {
+  if (settings.rules.length === 0) {
     emptyState.textContent = getMessage('emptyRulesOptions');
     emptyState.style.display = 'block';
     return;
   }
   emptyState.style.display = 'none';
 
-  for (const rule of settings!.rules) {
+  for (const rule of settings.rules) {
     tbody.appendChild(createRuleRow(rule));
   }
 }
@@ -151,6 +169,7 @@ function handleExport(): void {
   URL.revokeObjectURL(url);
 }
 
+
 async function handleImport(e: Event): Promise<void> {
   const input = e.target as HTMLInputElement;
   const file = input.files?.[0];
@@ -163,9 +182,16 @@ async function handleImport(e: Event): Promise<void> {
 
   try {
     const text = await file.text();
-    const imported = JSON.parse(text) as FilterSettings;
-    if (!Array.isArray(imported.rules)) throw new Error('Invalid file format');
-    settings = { ...settings!, rules: imported.rules };
+    const imported = JSON.parse(text) as unknown;
+    if (typeof imported !== 'object' || imported === null || !Array.isArray((imported as FilterSettings).rules)) {
+      throw new Error('Invalid file format');
+    }
+    const rawRules = (imported as FilterSettings).rules;
+    const validRules = rawRules.filter(isValidRule);
+    if (validRules.length === 0 && rawRules.length > 0) {
+      throw new Error('No valid rules found');
+    }
+    settings = { ...settings, rules: validRules };
     await saveSettings(settings);
     void broadcastSettingsUpdated(settings);
     renderRuleTable();
@@ -175,3 +201,5 @@ async function handleImport(e: Event): Promise<void> {
     input.value = '';
   }
 }
+
+

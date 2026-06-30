@@ -270,6 +270,10 @@ input:focus {
   padding: 0 4px;
 }
 
+.show-hidden-row {
+  margin-bottom: 12px;
+}
+
 .empty-state {
   text-align: center;
   color: var(--text-muted);

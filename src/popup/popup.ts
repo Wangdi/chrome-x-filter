@@ -3,14 +3,19 @@ import { addRule, loadSettings, removeRule, saveSettings, updateRule } from '../
 import { broadcastSettingsUpdated } from '../shared/messaging';
 import { applyI18n, getMessage } from '../shared/i18n';
 import { validateRegex } from '../shared/validation';
+import { createDefaultSettings } from '../shared/constants';
 
-let settings: FilterSettings | null = null;
+let settings: FilterSettings = createDefaultSettings();
 
 document.addEventListener('DOMContentLoaded', init);
 
 async function init(): Promise<void> {
-  settings = await loadSettings();
   applyI18n();
+  try {
+    settings = await loadSettings();
+  } catch {
+    // Use defaults if storage is unavailable.
+  }
   renderMasterToggle();
   renderShowHiddenToggle();
   renderRuleList();
@@ -19,27 +24,27 @@ async function init(): Promise<void> {
 
 function renderMasterToggle(): void {
   const toggle = document.getElementById('masterToggle') as HTMLInputElement;
-  toggle.checked = settings!.enabled;
+  toggle.checked = settings.enabled;
 }
 
 function renderShowHiddenToggle(): void {
   const toggle = document.getElementById('showHiddenToggle') as HTMLInputElement;
-  toggle.checked = settings!.showHiddenTweets;
+  toggle.checked = settings.showHiddenTweets;
 }
 
 function bindEvents(): void {
   const masterToggle = document.getElementById('masterToggle') as HTMLInputElement;
   masterToggle.addEventListener('change', async () => {
-    settings!.enabled = masterToggle.checked;
-    await saveSettings(settings!);
-    void broadcastSettingsUpdated(settings!);
+    settings.enabled = masterToggle.checked;
+    await saveSettings(settings);
+    void broadcastSettingsUpdated(settings);
   });
 
   const showHiddenToggle = document.getElementById('showHiddenToggle') as HTMLInputElement;
   showHiddenToggle.addEventListener('change', async () => {
-    settings!.showHiddenTweets = showHiddenToggle.checked;
-    await saveSettings(settings!);
-    void broadcastSettingsUpdated(settings!);
+    settings.showHiddenTweets = showHiddenToggle.checked;
+    await saveSettings(settings);
+    void broadcastSettingsUpdated(settings);
   });
 
   document.getElementById('addRuleBtn')!.addEventListener('click', handleQuickAdd);
@@ -96,12 +101,12 @@ function renderRuleList(): void {
   const container = document.getElementById('ruleList')!;
   container.innerHTML = '';
 
-  if (settings!.rules.length === 0) {
+  if (settings.rules.length === 0) {
     container.innerHTML = `<div class="empty-state">${getMessage('emptyRules')}</div>`;
     return;
   }
 
-  for (const rule of settings!.rules) {
+  for (const rule of settings.rules) {
     container.appendChild(createRuleElement(rule));
   }
 }

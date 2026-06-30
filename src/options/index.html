@@ -59,6 +59,12 @@
 
     <section class="card">
       <h2 data-i18n="filterRules">Filter Rules</h2>
+      <div class="show-hidden-row">
+        <label class="checkbox-label">
+          <input type="checkbox" id="showHiddenToggle" />
+          <span data-i18n="showHiddenTweets">Show hidden tweets</span>
+        </label>
+      </div>
       <table class="rule-table">
         <thead>
           <tr>
@@ -81,7 +87,7 @@
     </section>
 
     <section class="card">
-      <h2 data-i18n="exportRules">Export / Import</h2>
+      <h2 data-i18n="exportImport">Export / Import</h2>
       <div class="btn-group">
         <button id="exportBtn" class="btn-secondary" data-i18n="exportRules">Export Rules</button>
         <label class="btn-secondary file-label">
