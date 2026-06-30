@@ -1,0 +1,157 @@
+import type { FilterRule, FilterSettings, FilterTarget, MatchMode, FilterAction } from '../shared/types';
+import { addRule, loadSettings, removeRule, saveSettings, updateRule } from '../shared/storage';
+import { sendSettingsUpdated } from '../shared/messaging';
+
+let settings: FilterSettings | null = null;
+
+document.addEventListener('DOMContentLoaded', init);
+
+async function init(): Promise<void> {
+  settings = await loadSettings();
+  renderMasterToggle();
+  renderRuleTable();
+  bindEvents();
+}
+
+function renderMasterToggle(): void {
+  const toggle = document.getElementById('masterToggle') as HTMLInputElement;
+  toggle.checked = settings!.enabled;
+}
+
+function bindEvents(): void {
+  const masterToggle = document.getElementById('masterToggle') as HTMLInputElement;
+  masterToggle.addEventListener('change', async () => {
+    settings!.enabled = masterToggle.checked;
+    await saveSettings(settings!);
+    sendSettingsUpdated(settings!);
+  });
+
+  document.getElementById('addRuleBtn')!.addEventListener('click', handleAddRule);
+  document.getElementById('rulePattern')!.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') handleAddRule();
+  });
+
+  document.getElementById('exportBtn')!.addEventListener('click', handleExport);
+  document.getElementById('importInput')!.addEventListener('change', handleImport);
+}
+
+async function handleAddRule(): Promise<void> {
+  const target = (document.getElementById('ruleTarget') as HTMLSelectElement).value as FilterTarget;
+  const matchMode = (document.getElementById('ruleMode') as HTMLSelectElement).value as MatchMode;
+  const action = (document.getElementById('ruleAction') as HTMLSelectElement).value as FilterAction;
+  const pattern = (document.getElementById('rulePattern') as HTMLInputElement).value.trim();
+  const caseSensitive = (document.getElementById('ruleCaseSensitive') as HTMLInputElement).checked;
+
+  if (!pattern) return;
+
+  const rule: FilterRule = {
+    id: crypto.randomUUID(),
+    target,
+    matchMode,
+    pattern,
+    action,
+    enabled: true,
+    caseSensitive,
+    createdAt: Date.now(),
+  };
+
+  settings = await addRule(rule);
+  (document.getElementById('rulePattern') as HTMLInputElement).value = '';
+  sendSettingsUpdated(settings);
+  renderRuleTable();
+}
+
+function renderRuleTable(): void {
+  const tbody = document.getElementById('ruleTableBody')!;
+  const emptyState = document.getElementById('emptyState')!;
+  tbody.innerHTML = '';
+
+  if (settings!.rules.length === 0) {
+    emptyState.style.display = 'block';
+    return;
+  }
+  emptyState.style.display = 'none';
+
+  for (const rule of settings!.rules) {
+    tbody.appendChild(createRuleRow(rule));
+  }
+}
+
+function createRuleRow(rule: FilterRule): HTMLTableRowElement {
+  const row = document.createElement('tr');
+
+  const toggleCell = document.createElement('td');
+  const toggle = document.createElement('input');
+  toggle.type = 'checkbox';
+  toggle.checked = rule.enabled;
+  toggle.addEventListener('change', async () => {
+    settings = await updateRule(rule.id, { enabled: toggle.checked });
+    sendSettingsUpdated(settings);
+  });
+  toggleCell.appendChild(toggle);
+  row.appendChild(toggleCell);
+
+  appendCell(row, rule.target);
+  appendCell(row, rule.matchMode);
+
+  const patternCell = document.createElement('td');
+  patternCell.className = 'pattern-cell';
+  patternCell.textContent = rule.pattern;
+  patternCell.title = rule.pattern;
+  row.appendChild(patternCell);
+
+  appendCell(row, rule.action);
+  appendCell(row, rule.caseSensitive ? 'Yes' : 'No');
+
+  const actionCell = document.createElement('td');
+  const delBtn = document.createElement('button');
+  delBtn.className = 'delete-btn';
+  delBtn.textContent = '\u00d7';
+  delBtn.title = 'Delete rule';
+  delBtn.addEventListener('click', async () => {
+    settings = await removeRule(rule.id);
+    sendSettingsUpdated(settings);
+    renderRuleTable();
+  });
+  actionCell.appendChild(delBtn);
+  row.appendChild(actionCell);
+
+  return row;
+}
+
+function appendCell(row: HTMLTableRowElement, text: string): void {
+  const cell = document.createElement('td');
+  cell.textContent = text;
+  row.appendChild(cell);
+}
+
+function handleExport(): void {
+  const data = JSON.stringify(settings, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'xfilter-rules.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+async function handleImport(e: Event): Promise<void> {
+  const input = e.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+
+  try {
+    const text = await file.text();
+    const imported = JSON.parse(text) as FilterSettings;
+    if (!Array.isArray(imported.rules)) throw new Error('Invalid file format');
+    settings = { ...settings!, rules: imported.rules };
+    await saveSettings(settings);
+    sendSettingsUpdated(settings);
+    renderRuleTable();
+  } catch {
+    alert('Failed to import: invalid file format');
+  } finally {
+    input.value = '';
+  }
+}

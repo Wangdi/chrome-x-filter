@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>X Filter - Options</title>
+  <link rel="stylesheet" href="./options.css" />
+</head>
+<body>
+  <div class="options-container">
+    <header>
+      <h1>X Filter Settings</h1>
+      <label class="toggle">
+        <input type="checkbox" id="masterToggle" />
+        <span class="toggle-slider"></span>
+        <span class="toggle-label">Filtering enabled</span>
+      </label>
+    </header>
+
+    <section class="card">
+      <h2>Add Filter Rule</h2>
+      <div class="form-row">
+        <label>
+          Target
+          <select id="ruleTarget">
+            <option value="content">Content (tweet text)</option>
+            <option value="username">Username</option>
+            <option value="location">User Location</option>
+          </select>
+        </label>
+        <label>
+          Match Mode
+          <select id="ruleMode">
+            <option value="string">String (substring match)</option>
+            <option value="regex">Regex</option>
+          </select>
+        </label>
+        <label>
+          Action
+          <select id="ruleAction">
+            <option value="hide">Hide completely</option>
+            <option value="collapse">Collapse (show placeholder)</option>
+          </select>
+        </label>
+      </div>
+      <div class="form-row">
+        <label class="grow">
+          Pattern
+          <input type="text" id="rulePattern" placeholder="e.g. crypto|nft  or  promoted content" />
+        </label>
+        <label class="checkbox-label">
+          <input type="checkbox" id="ruleCaseSensitive" />
+          Case sensitive
+        </label>
+      </div>
+      <button id="addRuleBtn" class="btn-primary">Add Rule</button>
+    </section>
+
+    <section class="card">
+      <h2>Filter Rules</h2>
+      <table class="rule-table">
+        <thead>
+          <tr>
+            <th>Enabled</th>
+            <th>Target</th>
+            <th>Mode</th>
+            <th>Pattern</th>
+            <th>Action</th>
+            <th>Case</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="ruleTableBody"></tbody>
+      </table>
+      <div id="emptyState" class="empty-state" style="display:none;">No filter rules configured.</div>
+    </section>
+
+    <section class="card">
+      <h2>Export / Import</h2>
+      <div class="btn-group">
+        <button id="exportBtn" class="btn-secondary">Export Rules</button>
+        <label class="btn-secondary file-label">
+          Import Rules
+          <input type="file" id="importInput" accept=".json" hidden />
+        </label>
+      </div>
+    </section>
+  </div>
+  <script type="module" src="./options.ts"></script>
+</body>
+</html>
